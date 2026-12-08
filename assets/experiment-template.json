@@ -1,0 +1,33 @@
+{
+  "id": "E001",
+  "phase": "baseline|tune|kernel|custom-engine|codesign",
+  "layer_level": "1-graph|2-quant|3-memory-io|4-placement|5-kernel|6-runtime|7-codesign",
+  "hypothesis": "",
+  "baseline_id": "",
+  "bottleneck_evidence": "",
+  "roofline_bound": "",
+  "target_fingerprint": "",
+  "model_revision": "",
+  "workload": "",
+  "change": "",
+  "code_revision": "",
+  "commands": [],
+  "budget": {},
+  "oracle_status": "not_run|passed|failed",
+  "metrics": {
+    "prefill_tok_s": null,
+    "decode_tok_s": null,
+    "ttft_ms": null,
+    "peak_rss_mb": null,
+    "peak_pss_mb": null,
+    "vram_mb": null,
+    "page_cache_delta_mb": null,
+    "disk_read_mb_per_tok": null
+  },
+  "raw_results": [],
+  "quality": {},
+  "resource_limits_met": null,
+  "decision": "pending",
+  "reason": "",
+  "next_step": ""
+}
