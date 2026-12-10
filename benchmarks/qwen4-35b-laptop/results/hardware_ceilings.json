@@ -1,0 +1,77 @@
+{
+  "dram_read_gb_s": {
+    "p_cores_4_phys_0x55": 39.42,
+    "p_cores_8_smt_0xff": 42.01,
+    "pe_cores_8_phys": 45.13,
+    "all_12_logical_0xfff": 37.32
+  },
+  "nvme_unbuffered_no_buffering": {
+    "seq_4mb_gb_s": 0.795,
+    "random": [
+      {
+        "case": "4KB_QD1_engram",
+        "chunk_kb": 4,
+        "qd": 1,
+        "gb_s": 0.052,
+        "avg_lat_us": 78.9
+      },
+      {
+        "case": "4KB_QD8_engram",
+        "chunk_kb": 4,
+        "qd": 8,
+        "gb_s": 0.371,
+        "avg_lat_us": 88.3
+      },
+      {
+        "case": "64KB_QD1",
+        "chunk_kb": 64,
+        "qd": 1,
+        "gb_s": 0.379,
+        "avg_lat_us": 172.8
+      },
+      {
+        "case": "64KB_QD4",
+        "chunk_kb": 64,
+        "qd": 4,
+        "gb_s": 0.882,
+        "avg_lat_us": 297.1
+      },
+      {
+        "case": "256KB_QD4",
+        "chunk_kb": 256,
+        "qd": 4,
+        "gb_s": 0.889,
+        "avg_lat_us": 1179.3
+      },
+      {
+        "case": "1536KB_QD1_expert",
+        "chunk_kb": 1536,
+        "qd": 1,
+        "gb_s": 0.785,
+        "avg_lat_us": 2004.3
+      },
+      {
+        "case": "1536KB_QD4_expert",
+        "chunk_kb": 1536,
+        "qd": 4,
+        "gb_s": 0.893,
+        "avg_lat_us": 7048.3
+      },
+      {
+        "case": "1536KB_QD8_expert",
+        "chunk_kb": 1536,
+        "qd": 8,
+        "gb_s": 0.89,
+        "avg_lat_us": 14144.2
+      }
+    ]
+  },
+  "cuda_rtx3050": {
+    "vram_d2d_gb_s": 90.02,
+    "pcie_h2d_pinned_gb_s": 1.53,
+    "pcie_d2h_pinned_gb_s": 1.15,
+    "pcie_h2d_pageable_gb_s": 1.54,
+    "vram_free_mib": 5154.0,
+    "vram_total_mib": 6143.5
+  }
+}

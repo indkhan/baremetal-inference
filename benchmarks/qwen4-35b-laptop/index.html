@@ -1,0 +1,852 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Qwen4-35B-A3B on a 16 GB Laptop — Bare-Metal Roofline Study</title>
+<style>
+  :root {
+    --paper: #f6f4ee;
+    --paper-deep: #ece9df;
+    --ink: #121210;
+    --ink-2: #3d3b36;
+    --muted: #6e6a61;
+    --rule: #d6d2c7;
+    --rule-strong: #121210;
+    --accent: #c83214;
+    --accent-muted: #e8b4a8;
+    --bar-base: #b8b3a6;
+    --bar-mid: #7d796f;
+    --font-serif: Georgia, "Iowan Old Style", "Palatino Linotype", "Times New Roman", serif;
+    --font-sans: -apple-system, BlinkMacSystemFont, "Helvetica Neue", "Segoe UI", Arial, sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+  .page {
+    max-width: 1040px;
+    margin: 0 auto;
+    padding: 44px 32px 84px;
+  }
+
+  /* Classic editorial masthead rule */
+  .masthead {
+    border-top: 3px solid var(--rule-strong);
+    border-bottom: 1px solid var(--rule);
+    padding: 10px 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 12px;
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 34px;
+  }
+  .masthead-left {
+    font-family: var(--font-mono);
+    letter-spacing: 0.02em;
+    color: var(--ink-2);
+  }
+  .masthead-right {
+    font-family: var(--font-mono);
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  /* Declarative Editorial Headline */
+  h1 {
+    font-family: var(--font-serif);
+    font-weight: 400;
+    font-size: clamp(32px, 4.4vw, 48px);
+    line-height: 1.12;
+    letter-spacing: -0.02em;
+    margin: 0 0 14px;
+    max-width: 900px;
+    color: var(--ink);
+  }
+  .deck {
+    font-size: 17px;
+    line-height: 1.5;
+    color: var(--ink-2);
+    max-width: 780px;
+    margin: 0 0 36px;
+  }
+  .deck strong { color: var(--ink); font-weight: 600; }
+
+  /* Hairline-separated Headline Numerals (Zero Cards, Zero Shadows) */
+  .summary-row {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    border-top: 1px solid var(--rule-strong);
+    border-bottom: 1px solid var(--rule);
+    margin-bottom: 56px;
+  }
+  @media (max-width: 780px) { .summary-row { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .sum-cell {
+    padding: 20px 20px 20px 0;
+  }
+  .sum-cell + .sum-cell {
+    padding-left: 20px;
+    border-left: 1px solid var(--rule);
+  }
+  @media (max-width: 780px) {
+    .sum-cell:nth-child(3) { padding-left: 0; border-left: none; border-top: 1px solid var(--rule); }
+    .sum-cell:nth-child(4) { border-top: 1px solid var(--rule); }
+  }
+  .sum-label {
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 8px;
+    font-weight: 500;
+  }
+  .sum-num {
+    font-family: var(--font-serif);
+    font-size: 36px;
+    line-height: 1;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+    margin-bottom: 6px;
+  }
+  .sum-num span.unit {
+    font-family: var(--font-sans);
+    font-size: 14px;
+    color: var(--muted);
+    margin-left: 3px;
+  }
+  .sum-delta {
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+  .sum-delta strong {
+    color: var(--accent);
+    font-weight: 700;
+  }
+
+  /* Figure Containers — Borderless directly on paper */
+  .figure {
+    margin-bottom: 64px;
+  }
+  .fig-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-bottom: 18px;
+  }
+  .fig-kicker {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  .fig-title {
+    font-family: var(--font-serif);
+    font-weight: 400;
+    font-size: 24px;
+    line-height: 1.2;
+    letter-spacing: -0.015em;
+    margin: 0 0 4px;
+    color: var(--ink);
+  }
+  .fig-sub {
+    font-size: 14px;
+    color: var(--muted);
+    margin: 0;
+  }
+
+  /* Minimalist underline tab controls (zero rounded pill buttons) */
+  .tabs {
+    display: inline-flex;
+    gap: 20px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .tabs button {
+    background: none;
+    border: none;
+    border-bottom: 2px solid transparent;
+    padding: 6px 0 8px;
+    margin-bottom: -1px;
+    font-family: var(--font-sans);
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--muted);
+    cursor: pointer;
+    transition: color 0.15s, border-color 0.15s;
+  }
+  .tabs button:hover { color: var(--ink); }
+  .tabs button.active {
+    color: var(--ink);
+    font-weight: 700;
+    border-bottom-color: var(--accent);
+  }
+
+  svg { width: 100%; height: auto; display: block; overflow: visible; }
+  .fig-source {
+    margin-top: 12px;
+    font-size: 12px;
+    color: var(--muted);
+    border-top: 1px solid var(--rule);
+    padding-top: 10px;
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  /* Two-column editorial figures */
+  .fig-pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 48px;
+    margin-bottom: 64px;
+  }
+  @media (max-width: 820px) { .fig-pair { grid-template-columns: 1fr; gap: 40px; } }
+  .fig-pair .figure { margin-bottom: 0; }
+
+  /* Real-time Speed Comparison — Stark Editorial Columns on Paper */
+  .race {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 36px;
+    border-top: 1px solid var(--rule-strong);
+    border-bottom: 1px solid var(--rule);
+    padding: 24px 0;
+  }
+  @media (max-width: 760px) { .race { grid-template-columns: 1fr; gap: 24px; } }
+  .race-col + .race-col {
+    border-left: 1px solid var(--rule);
+    padding-left: 36px;
+  }
+  @media (max-width: 760px) { .race-col + .race-col { border-left: none; padding-left: 0; border-top: 1px solid var(--rule); padding-top: 20px; } }
+  .race-head {
+    display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px;
+  }
+  .race-name { font-weight: 700; font-size: 14px; color: var(--ink); }
+  .race-rate { font-family: var(--font-mono); font-size: 13px; color: var(--muted); }
+  .race-col.champ .race-rate { color: var(--accent); font-weight: 700; }
+  .race-track { height: 2px; background: var(--rule); margin-bottom: 14px; position: relative; }
+  .race-fill { height: 2px; width: 0%; background: var(--bar-mid); }
+  .race-col.champ .race-fill { background: var(--accent); }
+  .race-out {
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    line-height: 1.6;
+    color: var(--ink-2);
+    min-height: 118px;
+    white-space: pre-wrap;
+  }
+  .race-foot {
+    margin-top: 10px;
+    display: flex; justify-content: space-between;
+    font-family: var(--font-mono); font-size: 11.5px; color: var(--muted);
+  }
+  .race-col.champ .race-foot .done { color: var(--accent); font-weight: 700; }
+  .text-link {
+    background: none; border: none; padding: 0; font-family: var(--font-mono); font-size: 12px;
+    color: var(--accent); cursor: pointer; text-decoration: underline; text-underline-offset: 3px;
+  }
+
+  /* Bottom Section: Stage Notes + Academic Booktabs Table */
+  .section-rule {
+    border-top: 2px solid var(--rule-strong);
+    padding-top: 18px;
+    margin-top: 56px;
+    margin-bottom: 24px;
+  }
+  .section-rule h2 {
+    font-family: var(--font-serif);
+    font-weight: 400;
+    font-size: 24px;
+    margin: 0 0 4px;
+  }
+  .section-rule p { margin: 0; font-size: 14px; color: var(--muted); }
+
+  .stage-notes {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 28px;
+    margin-bottom: 48px;
+  }
+  @media (max-width: 780px) { .stage-notes { grid-template-columns: 1fr; } }
+  .sn-k {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: var(--accent);
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+  .sn h3 {
+    font-size: 14.5px; font-weight: 700; margin: 0 0 6px; color: var(--ink);
+  }
+  .sn p {
+    font-size: 13.5px; color: var(--ink-2); margin: 0; line-height: 1.55;
+  }
+
+  /* Booktabs academic table */
+  .table-wrap { overflow-x: auto; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+    font-variant-numeric: tabular-nums;
+    border-top: 2px solid var(--rule-strong);
+    border-bottom: 2px solid var(--rule-strong);
+  }
+  th, td { padding: 10px 10px; text-align: left; }
+  th {
+    font-size: 11.5px; font-weight: 700; color: var(--ink-2);
+    border-bottom: 1px solid var(--rule-strong);
+    text-transform: uppercase; letter-spacing: 0.04em;
+  }
+  td { border-bottom: 1px solid var(--rule); color: var(--ink-2); }
+  tr:last-child td { border-bottom: none; }
+  tr.row-champ td { color: var(--ink); font-weight: 600; background: rgba(200, 50, 20, 0.05); }
+  tr.row-champ td:first-child { color: var(--accent); }
+  tr.row-rej td:last-child { color: var(--muted); font-style: italic; }
+  .num { text-align: right; font-family: var(--font-mono); white-space: nowrap; }
+  code { font-family: var(--font-mono); font-size: 0.88em; color: var(--ink); }
+
+  footer {
+    margin-top: 56px;
+    padding-top: 16px;
+    border-top: 1px solid var(--rule);
+    display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+    font-size: 12px; color: var(--muted);
+  }
+  a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+  a:hover { color: var(--accent); }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="masthead">
+    <span class="masthead-left">baremetal-inference v0.5.0 · Empirical Roofline Case Study</span>
+    <span class="masthead-right">3-Round Independent Audit: VERDICT HIT_CEILING</span>
+  </div>
+
+  <h1>Pushing Qwen4-35B-A3B 5.8× faster at 60K context on a 16 GB laptop</h1>
+  <p class="deck">
+    Thirty-one measured experiments running a <strong>35B sparse MoE + 10.73 GiB Engram table</strong> on an Intel Core i5-12450HX (4P+4E),
+    RTX 3050 6 GB, 16 GB DDR5, and 0.89 GB/s NVMe — verified at <strong>14/14 functional pass</strong> including an MSVC-compiled 12-test C oracle and zero WDDM VRAM spill.
+  </p>
+
+  <!-- Headline Before -> Final Figures -->
+  <section class="summary-row" aria-label="Before and Final Headline Numbers">
+    <div class="sum-cell">
+      <div class="sum-label">60K sustained prose</div>
+      <div class="sum-num">20.68<span class="unit">tok/s</span></div>
+      <div class="sum-delta">from 3.56 · <strong>5.81×</strong></div>
+    </div>
+    <div class="sum-cell">
+      <div class="sum-label">20-tool assistant decode</div>
+      <div class="sum-num">29.53<span class="unit">tok/s</span></div>
+      <div class="sum-delta">from 4.80 · <strong>6.15×</strong> (35.3 peak)</div>
+    </div>
+    <div class="sum-cell">
+      <div class="sum-label">60K cold prefill</div>
+      <div class="sum-num">272.7<span class="unit">tok/s</span></div>
+      <div class="sum-delta">from 51.8 · <strong>5.26×</strong></div>
+    </div>
+    <div class="sum-cell">
+      <div class="sum-label">60K warm prefix TTFT</div>
+      <div class="sum-num">2.16<span class="unit">sec</span></div>
+      <div class="sum-delta">from 6.15s · <strong>110.9×</strong> cache</div>
+    </div>
+  </section>
+
+  <!-- FIGURE 1: GIANT BORDERLESS HERO PROGRESSION CHART -->
+  <section class="figure">
+    <div class="fig-header">
+      <div>
+        <div class="fig-kicker">FIGURE 1 · END-TO-END PROGRESSION (BEFORE → EACH STEP → FINAL)</div>
+        <h2 class="fig-title" id="heroTitle">Sustained 60K decode rose from 3.56 to 20.68 tok/s across five rounds</h2>
+        <p class="fig-sub" id="heroSub">Tokens per second on populated 60,268-token context (E001 baseline measured at 13.5K). All bars passed 100% quality gates with zero WDDM spill.</p>
+      </div>
+      <div class="tabs" id="metricTabs">
+        <button type="button" data-m="prose" class="active">60K Prose</button>
+        <button type="button" data-m="tool">20-Tool Decode</button>
+        <button type="button" data-m="prefill">60K Cold Prefill</button>
+      </div>
+    </div>
+    <svg id="heroSvg" viewBox="0 0 976 410" role="img" aria-label="End-to-end optimization progression chart"></svg>
+    <div class="fig-source">
+      <span>Note: Vermilion bar marks the default 6.6 GB multitasking champion (E030); E020 shows the closed-apps 10 GB dedicated preset.</span>
+      <span>Source: experiments.jsonl (E001–E031)</span>
+    </div>
+  </section>
+
+  <!-- FIGURE 2: LIVE WALL-CLOCK SPEED COMPARISON -->
+  <section class="figure">
+    <div class="fig-header">
+      <div>
+        <div class="fig-kicker">FIGURE 2 · REAL-TIME GENERATION PACE</div>
+        <h2 class="fig-title">At measured rates, E030 finishes a 20-tool call in 1.4s while baseline reaches token 7</h2>
+        <p class="fig-sub">Simulated at exact recorded decode throughput on the same laptop hardware.</p>
+      </div>
+      <div style="display:flex;gap:18px;align-items:center;">
+        <div class="tabs" id="raceTabs">
+          <button type="button" data-r="tool" class="active">20-Tool JSON (4.8 vs 29.5)</button>
+          <button type="button" data-r="prose">60K Prose (3.6 vs 20.7)</button>
+        </div>
+        <button type="button" class="text-link" id="replayBtn">Replay</button>
+      </div>
+    </div>
+    <div class="race">
+      <div class="race-col">
+        <div class="race-head">
+          <span class="race-name">Before · E001 Baseline (llama.cpp)</span>
+          <span class="race-rate" id="slowRate">4.80 tok/s</span>
+        </div>
+        <div class="race-track"><div class="race-fill" id="slowFill"></div></div>
+        <div class="race-out" id="slowOut"></div>
+        <div class="race-foot"><span id="slowTok">0 / 41 tokens</span><span id="slowTime">0.0s</span></div>
+      </div>
+      <div class="race-col champ">
+        <div class="race-head">
+          <span class="race-name">Final · E030 Champion (baremetal-inference)</span>
+          <span class="race-rate" id="fastRate">29.53 tok/s (6.15×)</span>
+        </div>
+        <div class="race-track"><div class="race-fill" id="fastFill"></div></div>
+        <div class="race-out" id="fastOut"></div>
+        <div class="race-foot"><span id="fastTok">0 / 41 tokens</span><span class="done" id="fastTime">0.0s</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FIGURES 3 & 4: WDDM CLIFF + ALDER LAKE KERNEL ROOFLINE -->
+  <section class="fig-pair">
+    <div class="figure">
+      <div class="fig-kicker">FIGURE 3 · MEMORY BOUNDARY</div>
+      <h2 class="fig-title">Windows WDDM spills sharply above 5,790 MiB</h2>
+      <p class="fig-sub">Peak GDDR6 used (out of 6,003 MiB usable) vs 60K prose tok/s</p>
+      <svg id="cliffSvg" viewBox="0 0 464 290" style="margin-top:16px" role="img" aria-label="WDDM spill cliff scatter plot"></svg>
+      <div class="fig-source">
+        <span>E030 sits 30 MiB below the spill cliff (2,296 GPU experts, 65.4% hit).</span>
+      </div>
+    </div>
+
+    <div class="figure">
+      <div class="fig-kicker">FIGURE 4 · HYBRID CPU KERNEL ROOFLINE</div>
+      <h2 class="fig-title">Removing Gracemont gathers lifted E-cores 2.95×</h2>
+      <p class="fig-sub">Streaming 768×2048 expert matrix bandwidth beyond L3 (GB/s)</p>
+      <svg id="kernelSvg" viewBox="0 0 464 290" style="margin-top:16px" role="img" aria-label="CPU kernel bandwidth chart"></svg>
+      <div class="fig-source">
+        <span>Pure-integer XMM loads + LUT-free Q2_K down projections (0-ULP exact).</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- BOTTOM: CONCISE TECHNICAL NOTES & BOOKTABS LEDGER -->
+  <div class="section-rule">
+    <h2>What changed at each stage</h2>
+    <p>Summary of accepted architectural changes, independent audit findings, and rejected candidates.</p>
+  </div>
+
+  <section class="stage-notes">
+    <div class="sn">
+      <div class="sn-k">STEPS 1–2 · E002 → E011</div>
+      <h3>Unbuffered I/O &amp; asymmetric 256-expert co-design</h3>
+      <p>Replaced Linux stubs with Windows <code>FILE_FLAG_NO_BUFFERING</code> QD=8 + 64 MB PLE cache (512-tok Engram reads 374ms → 5.8ms, 64×). Kept all 256 experts intact with <code>IQ2_XXS</code> gate/up (more VRAM experts) and LUT-free <code>Q2_K</code> down (1.84× faster CPU misses), plus 256-bit VEX <code>AVX-VNNI</code> and 4P+3E pinning.</p>
+    </div>
+    <div class="sn">
+      <div class="sn-k">STEP 3 &amp; AUDIT R1 · E013 → E024</div>
+      <h3>Two-tier prefill, NVML reclaim &amp; compiled C oracle</h3>
+      <p>Reclaimed 520 MB prefill scratch into <code>ExpertCache</code> during decode. Independent Audit R1 caught 953 MiB hidden WDDM VRAM (fixed via <code>nvml.dll</code>, +582 experts), <code>kv0=512</code> tool teardowns (3.7× faster 20-tool TTFT), and replaced a regex check with an MSVC-compiled 12-test C oracle.</p>
+    </div>
+    <div class="sn">
+      <div class="sn-k">AUDIT R2 → R3 · E026 → E030 (HIT_CEILING)</div>
+      <h3>E-core SIMD fix, 235 MiB static VRAM &amp; spill closure</h3>
+      <p>Eliminated 3× Gracemont <code>vpinsrq/vpgatherqq</code> stalls via pure-integer XMM loads, made <code>Qsa::pool</code> dynamic (-155 MiB), moved single-slot DeltaNet backups to pinned host RAM (-63 MiB), and calibrated 608 MiB cushion → 2,974 @ 4K / 2,296 @ 60K GPU experts with zero spill.</p>
+    </div>
+  </section>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Experiment / Preset</th>
+          <th>Configuration</th>
+          <th class="num">20-Tool (Peak)</th>
+          <th class="num">60K Prose</th>
+          <th class="num">60K Prefill</th>
+          <th class="num">Warm TTFT</th>
+          <th class="num">VRAM / RAM</th>
+          <th>Outcome</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>E001 Baseline</td>
+          <td><code>llama.cpp b13082</code> · <code>UD-Q2_K_XL</code> (13.5K)</td>
+          <td class="num">4.80</td>
+          <td class="num">3.56</td>
+          <td class="num">51.8</td>
+          <td class="num">6.15s</td>
+          <td class="num">5,105 / 3,926</td>
+          <td>Baseline</td>
+        </tr>
+        <tr class="row-champ">
+          <td>E030 fast (Default)</td>
+          <td><code>Laptop-v3-q2k</code> (all 256 experts · <code>turbo4</code>)</td>
+          <td class="num">29.53 (33.8)</td>
+          <td class="num">20.68</td>
+          <td class="num">251.7–272.7</td>
+          <td class="num">2.16s</td>
+          <td class="num">5,760 / 6,656</td>
+          <td>14/14 Pass · HIT_CEILING</td>
+        </tr>
+        <tr>
+          <td>E012 quality</td>
+          <td>Unmodified <code>UD-Q2_K_XL</code> (15.05 GiB)</td>
+          <td class="num">16.04 (18.5)</td>
+          <td class="num">12.61</td>
+          <td class="num">135.8</td>
+          <td class="num">3.46s</td>
+          <td class="num">5,126 / 6,656</td>
+          <td>14/14 Unmodified</td>
+        </tr>
+        <tr>
+          <td>E020 dedicated</td>
+          <td><code>Laptop-v3-q2k</code> (10 GB overnight WS cap)</td>
+          <td class="num">32.56 (35.1)</td>
+          <td class="num">19.16</td>
+          <td class="num">287.6</td>
+          <td class="num">2.17s</td>
+          <td class="num">5,050 / 8,683</td>
+          <td>Pareto (dedicated RAM)</td>
+        </tr>
+        <tr>
+          <td>E010 turbo</td>
+          <td><code>Laptop-v3-q2k</code> + <code>--tail-skip 6</code></td>
+          <td class="num">28.18 (38.1)</td>
+          <td class="num">18.43</td>
+          <td class="num">239.1</td>
+          <td class="num">2.43s</td>
+          <td class="num">5,126 / 6,656</td>
+          <td>Opt-in lossy</td>
+        </tr>
+        <tr class="row-rej">
+          <td>E014–E016 REAP-192</td>
+          <td>25% MoE pruning (even 100% short Top-5)</td>
+          <td class="num">15.8–28.9</td>
+          <td class="num">14.2–23.0</td>
+          <td class="num">170–329.6</td>
+          <td class="num">2.35s</td>
+          <td class="num">5,707 / 6,144</td>
+          <td>Rejected — failed C &amp; tool gates</td>
+        </tr>
+        <tr class="row-rej">
+          <td>DFlash draft</td>
+          <td>229 MB standalone draft model</td>
+          <td class="num">13.1 (−64%)</td>
+          <td class="num">—</td>
+          <td class="num">—</td>
+          <td class="num">—</td>
+          <td class="num">+558 MB VRAM</td>
+          <td>Rejected — stole 623 GPU experts</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <footer>
+    <span>Generated by <code>baremetal-inference</code> (v0.5.0) · Hardware: i5-12450HX, RTX 3050 6 GB, 16 GB DDR5, Micron NVMe.</span>
+    <span><a href="report.md">Full report.md</a> · <a href="experiments.jsonl">experiments.jsonl</a></span>
+  </footer>
+</div>
+
+<script>
+(function() {
+  const NS = 'http://www.w3.org/2000/svg';
+  const el = (t, a, txt) => {
+    const n = document.createElementNS(NS, t);
+    for (const [k, v] of Object.entries(a || {})) n.setAttribute(k, v);
+    if (txt !== undefined) n.textContent = txt;
+    return n;
+  };
+
+  // FIGURE 1: Clean single-metric switcher (zero dual-axis clutter!)
+  const SERIES = {
+    prose: {
+      title: 'Sustained 60K decode rose from 3.56 to 20.68 tok/s across five rounds',
+      sub: 'Tokens per second on populated 60,268-token context (E001 measured at 13.5K). All bars passed 100% quality gates with zero WDDM spill.',
+      maxV: 24, ticks: [0, 6, 12, 18, 24], unit: 'tok/s',
+      rows: [
+        { id: 'E001', label: 'Before', sub: 'llama.cpp (13.5K)', v: 3.56, note: '1.0×', kind: 'base' },
+        { id: 'E012', label: 'Quality', sub: 'Unmodified UD-Q2', v: 12.61, note: '3.54×', kind: 'mid' },
+        { id: 'E009', label: 'Step 1', sub: 'NVMe 64× + WDDM', v: 15.04, note: '4.22×', kind: 'mid' },
+        { id: 'E011', label: 'Step 2', sub: 'v3-q2k + AVX-VNNI', v: 17.79, note: '5.00×', kind: 'mid' },
+        { id: 'E018', label: 'Step 3', sub: 'Two-tier prefill', v: 20.43, note: '5.74×', kind: 'mid' },
+        { id: 'E024', label: 'Audit R1', sub: 'NVML + 3.7× TTFT', v: 18.35, note: '5.15×', kind: 'mid' },
+        { id: 'E030', label: 'Final', sub: 'E-core 2.95× · 65% hit', v: 20.68, note: '5.81×', kind: 'champ' },
+      ]
+    },
+    tool: {
+      title: '20-tool assistant decode climbed 6.15× — up to 32.6 tok/s dedicated',
+      sub: 'Average decode speed across realistic 20-tool Notion, Gmail, Calendar, and vector-DB calls (tok/s, higher is better).',
+      maxV: 36, ticks: [0, 9, 18, 27, 36], unit: 'tok/s',
+      rows: [
+        { id: 'E001', label: 'Before', sub: 'llama.cpp', v: 4.80, note: '1.0×', kind: 'base' },
+        { id: 'E012', label: 'Quality', sub: 'Unmodified UD-Q2', v: 16.04, note: '3.34×', kind: 'mid' },
+        { id: 'E009', label: 'Step 1', sub: 'NVMe 64× + WDDM', v: 17.36, note: '3.62×', kind: 'mid' },
+        { id: 'E011', label: 'Step 2', sub: 'v3-q2k + AVX-VNNI', v: 27.23, note: '5.67×', kind: 'mid' },
+        { id: 'E018', label: 'Step 3', sub: 'Two-tier prefill', v: 27.70, note: '5.77×', kind: 'mid' },
+        { id: 'E030', label: 'Final', sub: '6.6 GB default (33.8 pk)', v: 29.53, note: '6.15×', kind: 'champ' },
+        { id: 'E020', label: 'Dedicated', sub: '10 GB overnight (35.1 pk)', v: 32.56, note: '6.78×', kind: 'mid' },
+      ]
+    },
+    prefill: {
+      title: '60K cold prompt ingestion accelerated 5.3× inside 6 GB VRAM',
+      sub: 'Full 60,268-token prompt prefill speed (tok/s; E001 baseline measured at 13.5K). Warm 60K prefix TTFT dropped to 2.16s (110.9×).',
+      maxV: 320, ticks: [0, 80, 160, 240, 320], unit: 'tok/s',
+      rows: [
+        { id: 'E001', label: 'Before', sub: 'llama.cpp (13.5K)', v: 51.8, note: '1.0×', kind: 'base' },
+        { id: 'E009', label: 'Step 1', sub: 'NVMe 64× + WDDM', v: 112.1, note: '2.16×', kind: 'mid' },
+        { id: 'E012', label: 'Quality', sub: 'Unmodified UD-Q2', v: 135.8, note: '2.62×', kind: 'mid' },
+        { id: 'E011', label: 'Step 2', sub: 'v3-q2k + AVX-VNNI', v: 238.6, note: '4.60×', kind: 'mid' },
+        { id: 'E030', label: 'Final', sub: '6.6 GB default', v: 251.7, note: '4.86×', kind: 'champ' },
+        { id: 'E024', label: 'Audit R1', sub: 'Parallel P-core ring', v: 272.7, note: '5.26×', kind: 'mid' },
+        { id: 'E020', label: 'Dedicated', sub: '10 GB overnight', v: 287.6, note: '5.55×', kind: 'mid' },
+      ]
+    }
+  };
+
+  function drawHero(metricKey, animate) {
+    const cfg = SERIES[metricKey];
+    document.getElementById('heroTitle').textContent = cfg.title;
+    document.getElementById('heroSub').textContent = cfg.sub;
+    const svg = document.getElementById('heroSvg');
+    svg.innerHTML = '';
+
+    const W = 976, H = 410, pad = { t: 44, r: 16, b: 64, l: 42 };
+    const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+    const sy = v => pad.t + ph - (v / cfg.maxV) * ph;
+
+    // Quiet horizontal hairlines only (Tufte / Economist style)
+    cfg.ticks.forEach((v, ti) => {
+      const y = sy(v);
+      svg.appendChild(el('line', {
+        x1: pad.l, x2: W - pad.r, y1: y, y2: y,
+        stroke: ti === 0 ? '#121210' : '#d6d2c7',
+        'stroke-width': ti === 0 ? 1.5 : 1,
+        'stroke-dasharray': ti === 0 ? '' : '2 3'
+      }));
+      svg.appendChild(el('text', {
+        x: pad.l - 10, y: y + 4, 'text-anchor': 'end',
+        fill: '#6e6a61', 'font-size': 12, 'font-family': 'ui-monospace, Consolas, monospace'
+      }, v));
+    });
+
+    // Baseline reference dashed line across the whole chart
+    const baseY = sy(cfg.rows[0].v);
+    svg.appendChild(el('line', {
+      x1: pad.l, x2: W - pad.r, y1: baseY, y2: baseY,
+      stroke: '#9a958a', 'stroke-width': 1, 'stroke-dasharray': '4 4'
+    }));
+
+    const step = pw / cfg.rows.length;
+    const bw = 68;
+    cfg.rows.forEach((r, i) => {
+      const cx = pad.l + step * (i + 0.5);
+      const y = sy(r.v), h = pad.t + ph - y;
+      const fill = r.kind === 'champ' ? '#c83214' : (r.kind === 'base' ? '#b8b3a6' : '#7d796f');
+
+      // Crisp flat editorial bar (zero rounded bubbles, zero gradients)
+      const rect = el('rect', { x: cx - bw / 2, y: animate ? pad.t + ph : y, width: bw, height: animate ? 0 : h, fill });
+      svg.appendChild(rect);
+      if (animate) {
+        requestAnimationFrame(() => {
+          rect.style.transition = 'y 0.4s cubic-bezier(.22,1,.36,1), height 0.4s cubic-bezier(.22,1,.36,1)';
+          rect.setAttribute('y', y);
+          rect.setAttribute('height', h);
+        });
+      }
+
+      // Direct value label above bar
+      svg.appendChild(el('text', {
+        x: cx, y: y - 10, 'text-anchor': 'middle',
+        fill: r.kind === 'champ' ? '#c83214' : '#121210',
+        'font-size': r.kind === 'champ' ? 16 : 14,
+        'font-weight': 700,
+        'font-family': 'ui-monospace, Consolas, monospace'
+      }, r.v >= 100 ? r.v.toFixed(1) : r.v.toFixed(2)));
+
+      // Quiet multiplier right above value for champion & steps
+      if (i > 0) {
+        svg.appendChild(el('text', {
+          x: cx, y: y - 28, 'text-anchor': 'middle',
+          fill: r.kind === 'champ' ? '#c83214' : '#6e6a61',
+          'font-size': 11.5, 'font-weight': r.kind === 'champ' ? 700 : 500
+        }, r.note));
+      }
+
+      // X-axis labels
+      svg.appendChild(el('text', {
+        x: cx, y: pad.t + ph + 22, 'text-anchor': 'middle',
+        fill: r.kind === 'champ' ? '#c83214' : '#121210',
+        'font-size': 13, 'font-weight': 700
+      }, `${r.label} (${r.id})`));
+      svg.appendChild(el('text', {
+        x: cx, y: pad.t + ph + 40, 'text-anchor': 'middle',
+        fill: '#6e6a61', 'font-size': 11.5
+      }, r.sub));
+    });
+  }
+
+  document.getElementById('metricTabs').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    [...document.getElementById('metricTabs').children].forEach(x => x.classList.toggle('active', x === b));
+    drawHero(b.dataset.m, true);
+  });
+  drawHero('prose', false);
+
+  // FIGURE 2: Real-Time Generation Pace
+  const RACE = {
+    tool: {
+      slow: 4.80, fast: 29.53,
+      toks: [
+        '{', '"tool":', ' "notion_create_page",', '\n', '  "arguments":', ' {', '\n',
+        '    "parent_id":', ' "db_94a8c1f2",', '\n',
+        '    "title":', ' "Q4 Roofline Summary",', '\n',
+        '    "due_date":', ' "2026-12-15T09:00:00Z",', '\n',
+        '    "priority":', ' "P0",', '\n',
+        '    "metrics":', ' {', '"prose_60k":', ' 20.68,', ' "tool_20":', ' 29.53,', ' "vram":', ' 5760', ' }', '\n',
+        '  }', '\n', '}', '  //', ' 14/14', ' exact', ' schema', ' +', ' MSVC', ' C', ' oracle', ' pass'
+      ]
+    },
+    prose: {
+      slow: 3.56, fast: 20.68,
+      toks: [
+        'At ', '60,268 ', 'tokens ', 'of ', 'populated ', 'context, ', 'the ', 'RTX 3050 ', 'holds ', '2,296 ',
+        'routed ', 'experts ', 'in ', 'GDDR6 ', '(65.4% ', 'hit ', 'rate, ', 'zero ', 'WDDM ', 'spill), ',
+        'while ', 'the ', 'remaining ', '34.6% ', 'run ', 'on ', '4P+3E ', 'AVX-VNNI ', 'with ', '2.95× ',
+        'faster ', 'E-core ', 'XMM ', 'loads ', 'and ', 'the ', '10.73 GiB ', 'Engram ', 'streams ', 'in ', '5.8 ms.'
+      ]
+    }
+  };
+  let rKey = 'tool', rStart = 0, rRaf = null, rReset = null;
+  function runRace() {
+    if (rRaf) cancelAnimationFrame(rRaf);
+    if (rReset) clearTimeout(rReset);
+    const cfg = RACE[rKey], N = cfg.toks.length;
+    document.getElementById('slowRate').textContent = `${cfg.slow.toFixed(2)} tok/s`;
+    document.getElementById('fastRate').textContent = `${cfg.fast.toFixed(2)} tok/s (${(cfg.fast / cfg.slow).toFixed(2)}×)`;
+    rStart = performance.now();
+    function step(now) {
+      const dt = (now - rStart) / 1000;
+      const sn = Math.min(N, Math.floor(dt * cfg.slow));
+      const fn = Math.min(N, Math.floor(dt * cfg.fast));
+      document.getElementById('slowOut').textContent = cfg.toks.slice(0, sn).join('') + (sn < N ? '▌' : '');
+      document.getElementById('fastOut').textContent = cfg.toks.slice(0, fn).join('') + (fn < N ? '▌' : '');
+      document.getElementById('slowFill').style.width = (sn / N * 100) + '%';
+      document.getElementById('fastFill').style.width = (fn / N * 100) + '%';
+      document.getElementById('slowTok').textContent = `${sn} / ${N} tokens`;
+      document.getElementById('fastTok').textContent = `${fn} / ${N} tokens`;
+      document.getElementById('slowTime').textContent = sn < N ? `${dt.toFixed(1)}s` : `${(N / cfg.slow).toFixed(2)}s`;
+      document.getElementById('fastTime').textContent = fn < N ? `${dt.toFixed(1)}s` : `Done in ${(N / cfg.fast).toFixed(2)}s`;
+      if (sn < N) rRaf = requestAnimationFrame(step);
+      else rReset = setTimeout(runRace, 2600);
+    }
+    rRaf = requestAnimationFrame(step);
+  }
+  document.getElementById('raceTabs').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    rKey = b.dataset.r;
+    [...document.getElementById('raceTabs').children].forEach(x => x.classList.toggle('active', x === b));
+    runRace();
+  });
+  document.getElementById('replayBtn').addEventListener('click', runRace);
+  runRace();
+
+  // FIGURE 3: WDDM Spill Cliff (Tufte Scatter)
+  (function() {
+    const svg = document.getElementById('cliffSvg');
+    const pts = [
+      { id: 'E012', x: 5126, y: 12.61, kind: 'ok', dx: 8, dy: 4 },
+      { id: 'E011', x: 5126, y: 17.79, kind: 'ok', dx: 8, dy: -4 },
+      { id: 'E019', x: 5050, y: 19.45, kind: 'ok', dx: 8, dy: 4 },
+      { id: 'E024', x: 5728, y: 18.35, kind: 'ok', dx: -40, dy: 4 },
+      { id: 'E030 (Final)', x: 5760, y: 20.68, kind: 'champ', dx: -86, dy: -8 },
+      { id: 'E029', x: 5794, y: 15.25, kind: 'spill', dx: 8, dy: 12 },
+      { id: 'E022', x: 5890, y: 15.38, kind: 'spill', dx: 8, dy: 4 },
+      { id: 'E023', x: 5920, y: 17.22, kind: 'spill', dx: -40, dy: -8 },
+    ];
+    const W = 464, H = 290, pad = { t: 20, r: 16, b: 40, l: 38 };
+    const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+    const sx = x => pad.l + ((x - 4950) / (6020 - 4950)) * pw;
+    const sy = y => pad.t + ph - ((y - 10) / (23 - 10)) * ph;
+
+    const cx = sx(5790);
+    svg.appendChild(el('rect', { x: cx, y: pad.t, width: W - pad.r - cx, height: ph, fill: '#ece9df' }));
+    svg.appendChild(el('line', { x1: cx, x2: cx, y1: pad.t, y2: pad.t + ph, stroke: '#121210', 'stroke-width': 1.2, 'stroke-dasharray': '4 3' }));
+    svg.appendChild(el('text', { x: cx + 6, y: pad.t + 14, fill: '#3d3b36', 'font-size': 11, 'font-weight': 700 }, 'WDDM spill'));
+
+    [12, 15, 18, 21].forEach(v => {
+      const y = sy(v);
+      svg.appendChild(el('line', { x1: pad.l, x2: W - pad.r, y1: y, y2: y, stroke: '#d6d2c7', 'stroke-dasharray': '2 3' }));
+      svg.appendChild(el('text', { x: pad.l - 8, y: y + 4, 'text-anchor': 'end', fill: '#6e6a61', 'font-size': 11, 'font-family': 'ui-monospace, Consolas, monospace' }, v));
+    });
+    svg.appendChild(el('line', { x1: pad.l, x2: W - pad.r, y1: pad.t + ph, y2: pad.t + ph, stroke: '#121210', 'stroke-width': 1.2 }));
+    [5000, 5250, 5500, 5750, 6000].forEach(v => {
+      svg.appendChild(el('text', { x: sx(v), y: pad.t + ph + 18, 'text-anchor': 'middle', fill: '#6e6a61', 'font-size': 11, 'font-family': 'ui-monospace, Consolas, monospace' }, v));
+    });
+    svg.appendChild(el('text', { x: pad.l + pw / 2, y: H - 4, 'text-anchor': 'middle', fill: '#6e6a61', 'font-size': 11 }, 'Peak VRAM used (MiB)'));
+
+    pts.forEach(p => {
+      const px = sx(p.x), py = sy(p.y);
+      const isC = p.kind === 'champ', isS = p.kind === 'spill';
+      svg.appendChild(el('circle', {
+        cx: px, cy: py, r: isC ? 6.5 : 4.5,
+        fill: isC ? '#c83214' : (isS ? '#f6f4ee' : '#57544c'),
+        stroke: isS ? '#6e6a61' : '#f6f4ee',
+        'stroke-width': 1.8
+      }));
+      svg.appendChild(el('text', {
+        x: px + p.dx, y: py + p.dy,
+        fill: isC ? '#c83214' : (isS ? '#6e6a61' : '#121210'),
+        'font-size': 11.5, 'font-weight': isC ? 700 : 500
+      }, p.id));
+    });
+  })();
+
+  // FIGURE 4: Alder Lake Kernel Roofline (Clean Horizontal Flat Bars)
+  (function() {
+    const svg = document.getElementById('kernelSvg');
+    const rows = [
+      { l: 'E-core IQ2_XXS (before)', v: 0.38, tag: '0.38 GB/s', champ: false },
+      { l: 'E-core IQ2_XXS (XMM)', v: 1.12, tag: '1.12 GB/s (2.95×)', champ: true },
+      { l: '4P+3E IQ2_XXS (before)', v: 9.30, tag: '9.30 GB/s', champ: false },
+      { l: '4P+3E IQ2_XXS (XMM)', v: 11.01, tag: '11.01 GB/s (+18%)', champ: true },
+      { l: '4P+3E Q2_K (AVX-VNNI)', v: 21.72, tag: '21.72 GB/s', champ: true },
+    ];
+    const W = 464, H = 290, padL = 166, padR = 122, top = 16, rowH = 52, maxV = 24;
+    const bwMax = W - padL - padR;
+    svg.appendChild(el('line', { x1: padL, x2: padL, y1: top, y2: top + rowH * rows.length - 16, stroke: '#121210', 'stroke-width': 1.2 }));
+    rows.forEach((r, i) => {
+      const y = top + i * rowH;
+      svg.appendChild(el('text', { x: padL - 10, y: y + 20, 'text-anchor': 'end', fill: '#121210', 'font-size': 12, 'font-weight': r.champ ? 600 : 400 }, r.l));
+      const w = Math.max(4, (r.v / maxV) * bwMax);
+      svg.appendChild(el('rect', { x: padL, y: y + 5, width: w, height: 22, fill: r.champ ? '#c83214' : '#b8b3a6' }));
+      svg.appendChild(el('text', {
+        x: padL + w + 8, y: y + 20,
+        fill: r.champ ? '#c83214' : '#6e6a61',
+        'font-size': 11.5, 'font-weight': r.champ ? 700 : 500,
+        'font-family': 'ui-monospace, Consolas, monospace'
+      }, r.tag));
+    });
+  })();
+})();
+</script>
+</body>
+</html>

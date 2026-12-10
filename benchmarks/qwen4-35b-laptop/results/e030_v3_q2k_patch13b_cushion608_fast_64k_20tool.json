@@ -1,0 +1,225 @@
+{
+  "url": "http://127.0.0.1:8080",
+  "model": "qwen4-35b-a3b",
+  "resources_before": {
+    "vram_used_mib": 996.0,
+    "vram_free_mib": 5007.0,
+    "gpu_util_pct": 5.0,
+    "gpu_temp_c": 68.0,
+    "sys_avail_mb": 4778
+  },
+  "oracle_coding": {
+    "content": "```c\nuint32_t next_pow2(uint32_t x) {\n    if (x == 0) return 1;\n    if (x > 0x80000000u) return 0;  // overflow: no uint32 power of 2 fits\n\n    x--;  // handle x being an exact power of 2\n    // Spread the leading 1 bit to all positions below it\n    x |= x >> 1;\n    x |= x >> 2;\n    x |= x >> 4;\n    x |= x >> 8;\n    x |= x >> 16;\n    // x now has all bits set from the MSB down; add 1 to isolate the power of 2\n    return x + 1;\n}\n```\n\n**Complexity:** O(log w) where w = 32 (bit width) \u2014 five fixed shift-or steps, constant time regardless of input.\n\n**How it works:** After `x--",
+    "reasoning": "",
+    "tool_calls": [],
+    "ttft_ms": 18881.6,
+    "total_s": 29.538,
+    "prompt_tokens": 109,
+    "completion_tokens": 220,
+    "prefill_tok_s": 30.87,
+    "decode_tok_s": 20.66,
+    "timings": {
+      "cache_n": 0,
+      "predicted_ms": 10649.7725,
+      "predicted_n": 220,
+      "predicted_per_second": 20.657718275202594,
+      "predicted_per_token_ms": 48.40805681818181,
+      "prompt_ms": 3530.8375,
+      "prompt_n": 109,
+      "prompt_per_second": 30.870862791051696,
+      "prompt_per_token_ms": 32.393004587155964
+    },
+    "passed": true,
+    "verify_detail": "ALL_12_TESTS_PASS"
+  },
+  "coding_tools_4": {
+    "passed": 4,
+    "total": 4,
+    "rate": 1.0,
+    "cases": [
+      {
+        "name": "read_file_target",
+        "passed": true,
+        "called": "read_file",
+        "args": {
+          "path": "src/router.rs",
+          "start_line": 40,
+          "end_line": 90
+        },
+        "ttft_ms": 7796.1,
+        "decode_tok_s": 16.7,
+        "raw_content_head": ""
+      },
+      {
+        "name": "edit_file_exact",
+        "passed": true,
+        "called": "edit_file",
+        "args": {
+          "path": "config.py",
+          "target": "MAX_CTX = 8192",
+          "replacement": "MAX_CTX = 65536"
+        },
+        "ttft_ms": 4431.9,
+        "decode_tok_s": 33.1,
+        "raw_content_head": ""
+      },
+      {
+        "name": "run_command_pytest",
+        "passed": true,
+        "called": "run_command",
+        "args": {
+          "command": "pytest -q tests/test_kv.py"
+        },
+        "ttft_ms": 2671.0,
+        "decode_tok_s": 29.13,
+        "raw_content_head": ""
+      },
+      {
+        "name": "multi_turn_tool_followup",
+        "passed": true,
+        "called": "edit_file",
+        "args": {
+          "path": "math_util.py",
+          "target": "def safe_div(a, b):\n    return a / b",
+          "replacement": "def safe_div(a, b):\n    if b == 0:\n        raise ZeroDivisionError(\"Cannot divide by zero\")\n    return a / b"
+        },
+        "ttft_ms": 3734.5,
+        "decode_tok_s": 33.99,
+        "raw_content_head": ""
+      }
+    ]
+  },
+  "assistant_tools_20": {
+    "passed": 5,
+    "total": 5,
+    "rate": 1.0,
+    "cases": [
+      {
+        "name": "gcal_nested_iso_event",
+        "passed": true,
+        "called": "gcal_create_event",
+        "args": {
+          "summary": "Q1 Infra Sync",
+          "start_iso": "2026-12-14T15:00:00+01:00",
+          "end_iso": "2026-12-14T15:45:00+01:00",
+          "attendees": [
+            "priya@acme.io"
+          ],
+          "reminder": {
+            "method": "popup",
+            "minutes": 15
+          }
+        },
+        "ttft_ms": 10179.8,
+        "decode_tok_s": 30.63
+      },
+      {
+        "name": "notion_exact_uuid_nested_props",
+        "passed": true,
+        "called": "notion_update_page",
+        "args": {
+          "page_id": "9f4b2c1a-7d3e-4a89-b112-0c5e8a3f91d4",
+          "properties": {
+            "status": "In Progress",
+            "priority": "P0",
+            "due_date": "2026-12-20",
+            "tags": [
+              "inference",
+              "laptop"
+            ]
+          }
+        },
+        "ttft_ms": 8443.9,
+        "decode_tok_s": 32.04
+      },
+      {
+        "name": "vectordb_memory_search_filtered",
+        "passed": true,
+        "called": "memory_search",
+        "args": {
+          "query": "quarterly tax receipts",
+          "namespace": "personal_finance",
+          "top_k": 5,
+          "filter": {
+            "year": 2026
+          }
+        },
+        "ttft_ms": 6957.1,
+        "decode_tok_s": 33.83
+      },
+      {
+        "name": "gmail_draft_exact_thread_and_prose",
+        "passed": true,
+        "called": "gmail_create_draft",
+        "args": {
+          "to": "alex.rivera@northstar.dev",
+          "subject": "Re: Hardware Lab Delivery",
+          "body": "Hi Alex,\n\nConfirming that we can receive the shipment on December 18 after 2:00 PM. Could you please share the courier tracking number once it's available?\n\nThanks,",
+          "thread_id": "thr_8841209ab"
+        },
+        "ttft_ms": 6993.1,
+        "decode_tok_s": 21.57
+      },
+      {
+        "name": "multiturn_assistant_tool_chain",
+        "passed": true,
+        "called": "gmail_send_email",
+        "args": {
+          "to": "maya@studio.co",
+          "subject": "Design Review - Start Time & Room",
+          "body": "Hi Maya,\n\nQuick note for tomorrow's Design Review: it starts at 4:30 PM (16:30) and will be held in Room B-204.\n\nSee you there!"
+        },
+        "ttft_ms": 8995.8,
+        "decode_tok_s": 29.59
+      }
+    ]
+  },
+  "resources_mid_after_tools": {
+    "vram_used_mib": 5728.0,
+    "vram_free_mib": 275.0,
+    "gpu_util_pct": 72.0,
+    "gpu_temp_c": 85.0,
+    "sys_avail_mb": 572
+  },
+  "big_context": {
+    "target_tokens": 60000,
+    "turn1_cold": {
+      "prompt_tokens": 60268,
+      "completion_tokens": 58,
+      "ttft_ms": 239710.7,
+      "prefill_tok_s": 251.73,
+      "decode_tok_s": 19.8,
+      "needles_found": 3,
+      "needles_total": 3,
+      "needle_hits": [
+        true,
+        true,
+        true
+      ],
+      "reply": "1. `NOTION-UUID-7741-KESTREL`\n2. `INVOICE-2026-11-29-EUR4820`\n3. `VECTOR-NS-CHRONICLE-903B`"
+    },
+    "turn2_warm_prefix": {
+      "prompt_tokens": 60375,
+      "completion_tokens": 26,
+      "ttft_ms": 2162.5,
+      "decode_tok_s": 16.82,
+      "synthesis_passed": true,
+      "reply": "- **Primary Architecture Doc Owner:** Sarah Chen\n- **Settlement Vendor:** Nordic Cloud GmbH\n- **Vector Metric:** cosine"
+    },
+    "turn3_sustained_prose": {
+      "prompt_tokens": 60460,
+      "completion_tokens": 220,
+      "ttft_ms": 2036.4,
+      "decode_tok_s": 20.68,
+      "reply_head": "Welcome aboard. Here is your operational baseline for the week ahead.\n\n**Architecture Documentation**\nYour primary reference point is the Architecture Doc owned by Sarah Chen (ID: `NOTION-UUID-7741-KESTREL`). Review this first to understand"
+    },
+    "prefix_cache_ttft_speedup_x": 110.85
+  },
+  "resources_after": {
+    "vram_used_mib": 5760.0,
+    "vram_free_mib": 243.0,
+    "gpu_util_pct": 85.0,
+    "gpu_temp_c": 85.0,
+    "sys_avail_mb": 883
+  }
+}

@@ -2,5 +2,9 @@ __pycache__/
 *.py[cod]
 *.egg-info/
 inference-lab/
+deployments/
+*.gguf
+*.gguf_file
+*.safetensors
 .DS_Store
 Thumbs.db

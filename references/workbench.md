@@ -2,14 +2,14 @@
 
 ## 1. Target Inventory & Micro-Roofline
 
-Run `scripts/probe.py` first (`--adb` for connected Android devices). Remember: **missing counters or permissions are unknowns, never zeros**, and **marketing TOPS/GB/s are never your true roofline**.
+Run `scripts/probe.py` first (`--adb` for Android devices, `--ssh user@host` for remote Linux/SBC/server targets). Remember: **missing counters or permissions are unknowns, never zeros**, and **marketing TOPS/GB/s are never your true roofline**.
 
 Measure actual physical ceilings safely on target (small disposable buffers/files, bounded time, no destructive tests or global cache-dropping):
-1. **Effective DRAM Bandwidth (GB/s):** Stream-copy / quantized dot-product microbench across a buffer larger than LLC (e.g., 64–128 MB) at the target thread count / accelerator.
-2. **Effective Compute Ceiling (GFLOP/s or GOPS):** Dense GEMM at the model's real hidden/FFN dimensions and dtypes (e.g., FP16, INT8, Q4×INT8) on CPU/GPU/NPU.
+1. **Effective DRAM Bandwidth & Hybrid Core Topology (GB/s):** Stream-copy / quantized dot-product microbench across a buffer larger than LLC (e.g., 64–128 MB) separately on **1 P-core, 1 E-core (or big vs little), P-only, physical P+E work-stealing, and SMT**. On hybrid CPUs (e.g. Alder Lake), some instructions (`vpinsrq`, `vpgatherqq`) run `3×` slower on E-cores even when fast on P-cores — per-core microbenches catch this in seconds!
+2. **Effective Compute Ceiling & Active Power-State Verification (GFLOP/s or GOPS):** Dense GEMM at the model's real hidden/FFN dimensions and dtypes (e.g., FP16, INT8, Q4×INT8) on CPU/GPU/NPU. **Always run a warmup and log active GPU/PCIe P-state** (`nvidia-smi --query-gpu=pstate,clocks.gr,clocks.mem,clocks_throttle_reasons.active` or vendor equivalent) — never record idle P3/P8 GDDR6 or PCIe Gen1 clocks as the true hardware roofline!
 3. **Storage Streaming Bandwidth & Latency (if cold weights/tables live on flash):**
    - Create a bounded disposable test file (e.g., 128–512 MB, delete afterward) on the target workload volume.
-   - Measure sequential AND random aligned reads at real chunk sizes (4 KB, 16 KB, 64 KB, 256 KB, 1 MB) using `O_DIRECT` (Linux/Android) or `F_NOCACHE` (macOS/iOS) to bypass OS page cache honestly.
+   - Measure sequential AND random aligned reads at real chunk sizes (4 KB, 16 KB, 64 KB, 256 KB, 1 MB) using `O_DIRECT` (Linux/Android), `FILE_FLAG_NO_BUFFERING` (Windows), or `F_NOCACHE` (macOS/iOS) to bypass OS page cache honestly.
    - Record queue-depth scaling (QD=1 vs QD=4/8 async threads).
 4. **Host↔Accelerator Transfer & Dispatch Overhead:** Measure round-trip copy + empty kernel launch latency (CUDA/HIP/Metal/Vulkan/FastRPC).
 5. **Usable Memory Headroom:** Record `MemAvailable`, swap usage, and (on Android/iOS) how much resident memory triggers OS eviction/LMK.

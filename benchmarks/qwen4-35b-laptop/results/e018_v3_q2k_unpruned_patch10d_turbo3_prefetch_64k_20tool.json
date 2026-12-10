@@ -1,0 +1,269 @@
+{
+  "url": "http://127.0.0.1:8098",
+  "model": "qwen4-35b-a3b",
+  "resources_before": {
+    "vram_used_mib": 212.0,
+    "vram_free_mib": 5791.0,
+    "gpu_util_pct": 5.0,
+    "gpu_temp_c": 64.0,
+    "sys_avail_mb": 5597,
+    "proc_peak_rss_mb": 1325.7,
+    "proc_rss_mb": 1325.7,
+    "proc_priv_mb": 1684.6
+  },
+  "oracle_coding": {
+    "content": "```c\nuint32_t next_pow2(uint32_t x) {\n    if (x == 0) return 1;\n    if (x > 0x80000000u) return 0;  // overflow guard\n\n    // Round x up to a power of 2 by finding the next set bit above x\n    x--;                             // ensure we round UP, not to x itself\n    x |= x >> 1;                    // propagate highest bit downward\n    x |= x >> 2;\n    x |= x >> 4;\n    x |= x >> 8;\n    x |= x >> 16;\n    return x + 1;                   // the actual power of 2",
+    "reasoning": "",
+    "tool_calls": [],
+    "ttft_ms": 18475.4,
+    "total_s": 25.862,
+    "prompt_tokens": 109,
+    "completion_tokens": 160,
+    "prefill_tok_s": 28.95,
+    "decode_tok_s": 21.67,
+    "timings": {
+      "cache_n": 0,
+      "predicted_ms": 7382.8809,
+      "predicted_n": 160,
+      "predicted_per_second": 21.671756888290044,
+      "predicted_per_token_ms": 46.143005625,
+      "prompt_ms": 3765.5608,
+      "prompt_n": 109,
+      "prompt_per_second": 28.94655159996354,
+      "prompt_per_token_ms": 34.54642935779817
+    },
+    "passed": true
+  },
+  "coding_tools_4": {
+    "passed": 4,
+    "total": 4,
+    "rate": 1.0,
+    "cases": [
+      {
+        "name": "read_file_target",
+        "passed": true,
+        "called": "read_file",
+        "args": {
+          "path": "src/router.rs",
+          "start_line": 40,
+          "end_line": 90
+        },
+        "ttft_ms": 8034.8,
+        "decode_tok_s": 25.26,
+        "raw_content_head": ""
+      },
+      {
+        "name": "edit_file_exact",
+        "passed": true,
+        "called": "edit_file",
+        "args": {
+          "path": "config.py",
+          "target": "MAX_CTX = 8192",
+          "replacement": "MAX_CTX = 65536"
+        },
+        "ttft_ms": 6001.4,
+        "decode_tok_s": 22.67,
+        "raw_content_head": "I'll make that change to `config.py`."
+      },
+      {
+        "name": "run_command_pytest",
+        "passed": true,
+        "called": "run_command",
+        "args": {
+          "command": "pytest -q tests/test_kv.py"
+        },
+        "ttft_ms": 4456.4,
+        "decode_tok_s": 19.1,
+        "raw_content_head": "I'll run the unit test suite for you."
+      },
+      {
+        "name": "multi_turn_tool_followup",
+        "passed": true,
+        "called": "edit_file",
+        "args": {
+          "path": "math_util.py",
+          "target": "def safe_div(a, b):\n    return a / b",
+          "replacement": "def safe_div(a, b):\n    if b == 0:\n        raise ZeroDivisionError(\"Cannot divide by zero\")\n    return a / b"
+        },
+        "ttft_ms": 5092.5,
+        "decode_tok_s": 28.65,
+        "raw_content_head": ""
+      }
+    ]
+  },
+  "assistant_tools_20": {
+    "passed": 5,
+    "total": 5,
+    "rate": 1.0,
+    "cases": [
+      {
+        "name": "gcal_nested_iso_event",
+        "passed": true,
+        "called": "gcal_create_event",
+        "args": {
+          "summary": "Q1 Infra Sync",
+          "start_iso": "2026-12-14T15:00:00+01:00",
+          "end_iso": "2026-12-14T15:45:00+01:00",
+          "attendees": [
+            "priya@acme.io"
+          ],
+          "reminder": {
+            "method": "popup",
+            "minutes": 15
+          }
+        },
+        "ttft_ms": 18849.2,
+        "decode_tok_s": 26.68
+      },
+      {
+        "name": "notion_exact_uuid_nested_props",
+        "passed": true,
+        "called": "notion_update_page",
+        "args": {
+          "page_id": "9f4b2c1a-7d3e-4a89-b112-0c5e8a3f91d4",
+          "properties": {
+            "status": "In Progress",
+            "priority": "P0",
+            "due_date": "2026-12-20",
+            "tags": [
+              "inference",
+              "laptop"
+            ]
+          }
+        },
+        "ttft_ms": 16301.8,
+        "decode_tok_s": 29.86
+      },
+      {
+        "name": "vectordb_memory_search_filtered",
+        "passed": true,
+        "called": "memory_search",
+        "args": {
+          "query": "quarterly tax receipts",
+          "namespace": "personal_finance",
+          "top_k": 5,
+          "filter": {
+            "year": 2026
+          }
+        },
+        "ttft_ms": 13686.4,
+        "decode_tok_s": 31.55
+      },
+      {
+        "name": "gmail_draft_exact_thread_and_prose",
+        "passed": true,
+        "called": "gmail_create_draft",
+        "args": {
+          "to": "alex.rivera@northstar.dev",
+          "subject": "Re: Hardware Lab Delivery",
+          "body": "Hi Alex,\n\nConfirming that we can receive the shipment on December 18 after 2 PM. Could you please send over the courier tracking number once the shipment is dispatched?\n\nThanks,",
+          "thread_id": "thr_8841209ab"
+        },
+        "ttft_ms": 14892.9,
+        "decode_tok_s": 26.1
+      },
+      {
+        "name": "multiturn_assistant_tool_chain",
+        "passed": true,
+        "called": "gmail_send_email",
+        "args": {
+          "to": "maya@studio.co",
+          "subject": "Design Review - Start Time & Room",
+          "body": "Hi Maya,\n\nQuick note for tomorrow's Design Review (Dec 10): it starts at 4:30 PM (16:30) and will be held in Room B-204.\n\nSee you there!"
+        },
+        "ttft_ms": 14816.3,
+        "decode_tok_s": 24.32
+      }
+    ]
+  },
+  "resources_mid_after_tools": {
+    "vram_used_mib": 5623.0,
+    "vram_free_mib": 380.0,
+    "gpu_util_pct": 92.0,
+    "gpu_temp_c": 79.0,
+    "sys_avail_mb": 533,
+    "proc_peak_rss_mb": 6656.2,
+    "proc_rss_mb": 6596.9,
+    "proc_priv_mb": 6620.3
+  },
+  "big_context": {
+    "target_tokens": 60000,
+    "turn1_cold": {
+      "prompt_tokens": 60268,
+      "completion_tokens": 58,
+      "ttft_ms": 221438.6,
+      "prefill_tok_s": 272.51,
+      "decode_tok_s": 17.82,
+      "needles_found": 3,
+      "needles_total": 3,
+      "needle_hits": [
+        true,
+        true,
+        true
+      ],
+      "reply": "1. `NOTION-UUID-7741-KESTREL`\n2. `INVOICE-2026-11-29-EUR4820`\n3. `VECTOR-NS-CHRONICLE-903B`"
+    },
+    "turn2_warm_prefix": {
+      "prompt_tokens": 60375,
+      "completion_tokens": 26,
+      "ttft_ms": 2559.5,
+      "decode_tok_s": 14.91,
+      "synthesis_passed": true,
+      "reply": "- **Primary Architecture Doc Owner:** Sarah Chen\n- **Settlement Vendor:** Nordic Cloud GmbH\n- **Vector Metric:** cosine"
+    },
+    "turn3_sustained_prose": {
+      "prompt_tokens": 60460,
+      "completion_tokens": 220,
+      "ttft_ms": 2079.9,
+      "decode_tok_s": 20.43,
+      "reply_head": "Welcome aboard. Here is your operational baseline for the week ahead.\n\n**Documentation & Architecture**\nYour primary reference point is the Architecture Doc `NOTION-UUID-7741-KESTREL`, owned by Sarah Chen. Consult her directly for context o"
+    },
+    "prefix_cache_ttft_speedup_x": 86.52
+  },
+  "resources_after": {
+    "vram_used_mib": 5751.0,
+    "vram_free_mib": 252.0,
+    "gpu_util_pct": 88.0,
+    "gpu_temp_c": 85.0,
+    "sys_avail_mb": 898,
+    "proc_peak_rss_mb": 6656.3,
+    "proc_rss_mb": 6596.1,
+    "proc_priv_mb": 6736.9
+  },
+  "startup_seconds": 0.55,
+  "server_cmd": [
+    "<deployment>/bin\\rustingstrata-laptop.exe",
+    "serve",
+    "--model",
+    "<deployment>/models\\custom\\Qwen4-35B-A3B-Laptop-v3-q2k-00001-of-00002.gguf",
+    "--ple",
+    "<deployment>/models\\UD-Q2_K_XL\\Qwen4-35B-A3B-UD-Q2_K_XL-00002-of-00002.gguf",
+    "--addr",
+    "127.0.0.1:8098",
+    "--gpu",
+    "--ctx",
+    "131072",
+    "--kv",
+    "turbo3",
+    "--chunk",
+    "2048",
+    "--short",
+    "64",
+    "--vram-margin",
+    "128",
+    "--mtp",
+    "3",
+    "--spec-type",
+    "suffix,ngram-cache",
+    "--threads",
+    "7",
+    "--pin",
+    "--cache-ram",
+    "512",
+    "--ram-margin",
+    "2048",
+    "--think",
+    "false",
+    "--no-webui"
+  ]
+}

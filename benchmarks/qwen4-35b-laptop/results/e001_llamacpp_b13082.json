@@ -1,0 +1,169 @@
+{
+  "url": "http://127.0.0.1:8081",
+  "model": "qwen4-35b-a3b",
+  "resources_before": {
+    "vram_used_mib": 5045.0,
+    "vram_free_mib": 958.0,
+    "gpu_util_pct": 40.0,
+    "gpu_temp_c": 59.0,
+    "sys_avail_mb": 4965,
+    "proc_peak_rss_mb": 2704.4,
+    "proc_rss_mb": 2704.4,
+    "proc_priv_mb": 6551.4
+  },
+  "oracle_coding": {
+    "content": "```c\nuint32_t next_pow2(uint32_t x) {\n    if (x <= 1) return 1;\n    x--;\n    x |= x >> 1;\n    x |= x >> 2;\n    x |= x >> 4;\n    x |= x >> 8;\n    x |= x >> 16;\n    return x + 1;\n}\n```\n\n**Complexity:** O(1) \u2014 fixed number of bitwise OR-shift operations (log\u2082(32) = 5 rounds), independent of input value.\n\n**How it works:**\n\n1. `x--` \u2014 step down so that e.g. `x=4` becomes `3` (we want the",
+    "reasoning": "",
+    "tool_calls": [],
+    "ttft_ms": 13436.7,
+    "total_s": 46.55,
+    "prompt_tokens": 109,
+    "completion_tokens": 160,
+    "prefill_tok_s": 8.14,
+    "decode_tok_s": 4.8,
+    "timings": {
+      "cache_n": 0,
+      "prompt_n": 109,
+      "prompt_ms": 13385.139,
+      "prompt_per_token_ms": 122.79944036697248,
+      "prompt_per_second": 8.143359587076384,
+      "predicted_n": 160,
+      "predicted_ms": 33114.721,
+      "predicted_per_token_ms": 208.26868553459119,
+      "predicted_per_second": 4.801489947627824
+    },
+    "passed": true
+  },
+  "tool_calling": {
+    "passed": 4,
+    "total": 4,
+    "rate": 1.0,
+    "cases": [
+      {
+        "name": "read_file_target",
+        "passed": true,
+        "called": "read_file",
+        "args": {
+          "path": "src/router.rs",
+          "start_line": 40,
+          "end_line": 90
+        },
+        "ttft_ms": 19435.6,
+        "decode_tok_s": 3.56,
+        "raw_content_head": ""
+      },
+      {
+        "name": "edit_file_exact",
+        "passed": true,
+        "called": "edit_file",
+        "args": {
+          "path": "config.py",
+          "target": "MAX_CTX = 8192",
+          "replacement": "MAX_CTX = 65536"
+        },
+        "ttft_ms": 17392.2,
+        "decode_tok_s": 3.82,
+        "raw_content_head": ""
+      },
+      {
+        "name": "run_command_pytest",
+        "passed": true,
+        "called": "run_command",
+        "args": {
+          "command": "pytest -q tests/test_kv.py"
+        },
+        "ttft_ms": 15736.5,
+        "decode_tok_s": 4.67,
+        "raw_content_head": ""
+      },
+      {
+        "name": "multi_turn_tool_followup",
+        "passed": true,
+        "called": "edit_file",
+        "args": {
+          "path": "math_util.py",
+          "target": "def safe_div(a, b):\n    return a / b",
+          "replacement": "def safe_div(a, b):\n    if b == 0:\n        raise ValueError(\"Cannot divide by zero\")\n    return a / b"
+        },
+        "ttft_ms": 18620.0,
+        "decode_tok_s": 3.77,
+        "raw_content_head": ""
+      }
+    ]
+  },
+  "long_context": {
+    "target_tokens": 8192,
+    "turn1_cold": {
+      "prompt_tokens": 13497,
+      "completion_tokens": 41,
+      "ttft_ms": 260482.0,
+      "prefill_tok_s": 51.83,
+      "decode_tok_s": 3.56,
+      "needle_recall_passed": true,
+      "reply": "CRITICAL_SYSTEM_CONSTANT_ALPHA = \"ORBITAL-DELTA-7942\"\nCRITICAL_SYSTEM_CONSTANT_BETA = \"QUARTZ-STRATA-5189\""
+    },
+    "turn2_warm_prefix": {
+      "prompt_tokens": 13569,
+      "completion_tokens": 5,
+      "ttft_ms": 6154.1,
+      "prefill_tok_s": 5.22,
+      "decode_tok_s": 3.43,
+      "followup_passed": true,
+      "reply": "5190"
+    },
+    "prefix_cache_ttft_speedup_x": 42.33
+  },
+  "resources_after": {
+    "vram_used_mib": 5105.0,
+    "vram_free_mib": 898.0,
+    "gpu_util_pct": 40.0,
+    "gpu_temp_c": 65.0,
+    "sys_avail_mb": 3788,
+    "proc_peak_rss_mb": 3926.4,
+    "proc_rss_mb": 3926.4,
+    "proc_priv_mb": 7743.3
+  },
+  "startup_seconds": 19.17,
+  "affinity": "0xf55",
+  "server_cmd": [
+    "<deployment>/bin\\llama-cpp\\llama-server.exe",
+    "-m",
+    "<deployment>/models\\UD-Q2_K_XL\\Qwen4-35B-A3B-UD-Q2_K_XL-00001-of-00002.gguf",
+    "--host",
+    "127.0.0.1",
+    "--port",
+    "8081",
+    "-ngl",
+    "99",
+    "--n-cpu-moe",
+    "41",
+    "-ot",
+    "per_layer_token_embd=CPU",
+    "-ot",
+    "token_embd.weight=CPU",
+    "--load-mode",
+    "mmap",
+    "--lazy-mode",
+    "on",
+    "--moe-cache-mib",
+    "1800",
+    "-c",
+    "65536",
+    "-b",
+    "1024",
+    "-ub",
+    "512",
+    "-fa",
+    "on",
+    "-ctk",
+    "q4_0",
+    "-ctv",
+    "q4_0",
+    "-t",
+    "8",
+    "-tb",
+    "8",
+    "--jinja",
+    "--no-webui"
+  ]
+}

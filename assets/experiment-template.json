@@ -11,8 +11,8 @@
   "workload": "",
   "change": "",
   "code_revision": "",
+  "addresses": [],
   "commands": [],
-  "budget": {},
   "oracle_status": "not_run|passed|failed",
   "metrics": {
     "prefill_tok_s": null,
@@ -21,10 +21,13 @@
     "peak_rss_mb": null,
     "peak_pss_mb": null,
     "vram_mb": null,
+    "sys_avail_mb": null,
     "page_cache_delta_mb": null,
     "disk_read_mb_per_tok": null
   },
-  "raw_results": [],
+  "raw_results": [
+    "results/e001.json"
+  ],
   "quality": {},
   "resource_limits_met": null,
   "decision": "pending",
