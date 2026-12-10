@@ -4,29 +4,29 @@ An open-ended, hardware-agnostic, model-agnostic **AI coding-agent skill** for p
 
 ---
 
-## Featured Verified Benchmark Showcase
+## Featured Benchmark Case Study
 
-To show what the skill achieves end-to-end on real consumer hardware, this repo includes a complete, verified benchmark report running **`Qwen/Qwen4-35B-A3B`** (`35B` MoE + `10.73 GiB` Engram table) at **60K–128K context** on a **16 GB RAM / 6 GB VRAM Windows 11 laptop** (`i5-12450HX` + `RTX 3050 6 GB` + `0.89 GB/s NVMe`):
+To show what the skill achieves end-to-end on real consumer hardware, this repo includes a benchmark report running **`Qwen/Qwen4-35B-A3B`** (`35B` MoE + `10.73 GiB` Engram table) at **about 60K measured context** on a **16 GB RAM / 6 GB VRAM Windows 11 laptop** (`i5-12450HX` + `RTX 3050 6 GB` + `0.89 GB/s NVMe`):
 
 - **Interactive Editorial Report:** [`benchmarks/qwen4-35b-laptop/index.html`](benchmarks/qwen4-35b-laptop/index.html) *(open directly in any browser — zero external CDNs)*
-- **Animated Demo Video & GIF:** [`benchmarks/qwen4-35b-laptop/benchmark-demo.mp4`](benchmarks/qwen4-35b-laptop/benchmark-demo.mp4) · [`benchmarks/qwen4-35b-laptop/benchmark-demo.gif`](benchmarks/qwen4-35b-laptop/benchmark-demo.gif) · [`benchmarks/qwen4-35b-laptop/benchmark-card.png`](benchmarks/qwen4-35b-laptop/benchmark-card.png)
-- **Full Markdown Report & Ledger:** [`benchmarks/qwen4-35b-laptop/report.md`](benchmarks/qwen4-35b-laptop/report.md) · [`experiments.jsonl`](benchmarks/qwen4-35b-laptop/experiments.jsonl) · [`results/`](benchmarks/qwen4-35b-laptop/results/)
+- **Markdown Report & Ledger:** [Report](benchmarks/qwen4-35b-laptop/report.md) · [Experiment ledger](benchmarks/qwen4-35b-laptop/experiments.jsonl) · [Milestone results](benchmarks/qwen4-35b-laptop/results/)
 
-![Qwen4-35B-A3B on a 16 GB Laptop — Benchmark Progression](benchmarks/qwen4-35b-laptop/benchmark-card.png)
+| Workload | llama.cpp reference (E001) | Fast preset (E030) |
+|---|---:|---:|
+| Long-context decode | 3.56 tok/s, 41-token needle recall at 13.5K | 20.68 tok/s, 220-token prose at 60.5K |
+| Assistant decode | 4.80 tok/s, C coding prompt | 29.53 tok/s average, 20-tool suite |
+| Cold prefill | 51.83 tok/s at 13.5K | 251.73 tok/s at 60.3K |
+| Warm prefix TTFT | 6.15 s at 13.6K | 2.16 s at 60.4K |
 
-| Metric (Populated 60,268-tok Context) | Baseline `llama.cpp` (`E001`, 13.5K) | Audited Champion (`E030`, 60.3K) | Speedup |
-|---|---:|---:|---:|
-| **Sustained 60K Prose Decode** | `3.56 tok/s` | **`20.68 tok/s`** | **`5.81×`** *(at 4.5× ctx)* |
-| **20-Tool Assistant Avg (Peak)** | `4.80 tok/s` | **`29.53 tok/s` (`33.8–35.3` peak)** | **`6.15–6.91×`** |
-| **60K Cold Prefill** | `51.83 tok/s` | **`251.7–272.7 tok/s` (`296` peak)** | **`5.0–5.3×`** |
-| **60K Warm Prefix TTFT** | `6,154 ms` | **`2,163 ms`** (`1,965 ms` in `E028`) | **`110.9×` prefix cache** |
-| **Memory & Quality Gate** | `5,105 MiB` VRAM / 13.5K | **`5,760 MiB` VRAM (0 WDDM spill), `6,656 MB` WS cap, 14/14 pass (MSVC-compiled 12-test C oracle)** | **3-Round Auditor `HIT_CEILING`** |
+E030's **110.9×** is the ratio of its own cold prompt TTFT (239.71 s) to its cached follow-up TTFT (2.16 s). For a same-workload decode comparison, E024 and E030 recorded **18.35 → 20.68 tok/s (+12.7%)** on the 60K prose task.
+
+The case study reports a concluding `HIT_CEILING` verdict. The published ledger lacks the formal audit records required by `--check-ceiling` to verify it. See the [report](benchmarks/qwen4-35b-laptop/report.md) for reproduction details and evidence gaps.
 
 ---
 
 ## Install & Use With Any Agent Harness
 
-`baremetal-inference` follows the portable [`SKILL.md`](SKILL.md) Agent Skills layout (zero runtime dependencies beyond Python 3.9+ standard library), so it works out of the box across every major coding-agent harness.
+`baremetal-inference` follows the portable [`SKILL.md`](SKILL.md) Agent Skills layout (zero runtime dependencies beyond Python 3.10+ standard library), so it works out of the box across every major coding-agent harness.
 
 ### Option A — Universal Skills CLI (Auto-Installs to Your Harness)
 ```bash

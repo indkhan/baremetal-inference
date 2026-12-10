@@ -3,28 +3,27 @@
 > **Interactive HTML Report:** Open [`index.html`](index.html) directly in any browser (zero external dependencies) for charts, progressions, and preset comparisons.  
 > **Raw Ledger & Milestone Telemetry:** [`experiments.jsonl`](experiments.jsonl) · [`results/`](results/)
 
-This benchmark documents an end-to-end run of the [`baremetal-inference`](../../SKILL.md) skill targeting **`Qwen/Qwen4-35B-A3B`** (`35B` total / `~3B` active sparse MoE + `10.73 GiB` Engram/PLE lookup table + hybrid Gated DeltaNet & QSA sparse attention + native MTP draft head) at **60K–128K dynamic context** on a consumer **16 GB RAM / 6 GB VRAM Windows 11 laptop** (`Intel Core i5-12450HX` + `RTX 3050 6 GB` + `Micron NVMe`).
+This benchmark documents an end-to-end run of the [`baremetal-inference`](../../SKILL.md) skill targeting **`Qwen/Qwen4-35B-A3B`** (`35B` total / `~3B` active sparse MoE + `10.73 GiB` Engram/PLE lookup table + hybrid Gated DeltaNet & QSA sparse attention + native MTP draft head) at **about 60K measured context** on a consumer **16 GB RAM / 6 GB VRAM Windows 11 laptop** (`Intel Core i5-12450HX` + `RTX 3050 6 GB` + `Micron NVMe`).
 
-Across **31 logged experiments (`E001`–`E031`)**, **5 deep optimization rounds**, and **3 independent adversarial roofline audits** terminating at **`VERDICT: HIT_CEILING`**, the skill drove end-to-end throughput up **`5.8×–6.9×` on decode**, **`5.0×–5.3×` on 60K prefill**, and **`110.9×` on warm 60K prefix TTFT** while passing **100% of all 14 functional coding, 20-tool assistant, and 60K long-context gates** (including a real MSVC-compiled and executed 12-case C oracle) inside strict VRAM (`5,760 MiB`, zero WDDM spill) and host RAM (`6,656 MB` hard cap) budgets.
+The ledger contains 31 experiments. E030 recorded 20.68 tok/s on 60K prose, 29.53 tok/s on the 20-tool suite, and 5,760 MiB peak VRAM. It passed the case study's 14 functional gates, including the MSVC-compiled C oracle.
 
----
+## 1. Measured Results
 
-## 1. Executive Summary & Measured End-to-End Gains
+| Workload | E001 llama.cpp reference | E024 fast | E030 fast |
+|---|---:|---:|---:|
+| Long-context decode | 3.56 tok/s, 41-token needle recall at 13.5K | 18.35 tok/s, 60K prose | 20.68 tok/s, 220-token prose at 60.5K |
+| Assistant decode | 4.80 tok/s, C coding prompt | 29.59 tok/s average, 20-tool suite | 29.53 tok/s average, 20-tool suite (33.83 peak) |
+| Cold prefill | 51.83 tok/s at 13.5K | 272.65 tok/s at 60.3K | 251.73 tok/s at 60.3K |
+| Warm prefix TTFT | 6.15 s at 13.6K | 2.30 s at about 60K | 2.16 s at 60.4K |
+| Peak VRAM | 5,105 MiB | 5,728 MiB | 5,760 MiB |
 
-| Metric | Baseline `E001` (`llama.cpp`, 13.5K) | `E012` `quality` (`UD-Q2_K_XL`, 60.3K) | `E024` `fast` (R4, 60.3K) | **`E030` `fast` Champion (R5, 60.3K, `turbo4`)** | `E010` `turbo` (`--tail-skip 6`, 60.3K) | Gain vs `E001` |
-|---|---:|---:|---:|---:|---:|---:|
-| **Shard 1 Model Size (Experts)** | `15.05 GiB` (256) | `15.05 GiB` (256) | `11.36 GiB` (256) | **`11.36 GiB` (ALL 256)** | `11.36 GiB` (256) | **`-24.5%` smaller** |
-| **MSVC-Compiled 12-Test C Oracle** | `1/1` | `1/1` | `1/1` (`17.24 tok/s`) | **`1/1` (`ALL_12_TESTS_PASS`, `20.66 tok/s`)** | `1/1` | **100% compiled pass** |
-| **4-Tool Coding + 20-Tool Assistant** | `4/4`, — | `4/4`, `5/5` | `4/4`, `5/5` | **`4/4` (`34.0` peak), `5/5` (100%)** | `4/4`, `5/5` | **100% exact parity** |
-| **60,268-tok 3-Needle + Synthesis** | `1/1` (@13.5K) | `3/3`, `1/1` | `3/3`, `1/1` | **`3/3`, `1/1` (100%)** | `3/3`, `1/1` | **100% @ 4.5× ctx** |
-| **20-Tool Avg TTFT (Cold 1.9K Schema)** | — | `~18s` | `7.88s` (`7.05s` min) | **`8.31s` (`6.96s` min; `6.58s` in `E029`)** | `12.4s` | **`3.5–3.7×` faster** |
-| **20-Tool Avg Decode (Tool Peak)** | `4.80 tok/s` | `16.04` (`18.5`) | `29.59` (`32.32`) | **`29.53` (`33.83` peak; `35.34` in `E029`)** | `28.18` (`38.1`) | **`6.15–6.91×` faster** |
-| **60K Cold Prefill Speed** | `51.83 tok/s` | `135.77 tok/s` | `272.65 tok/s` | **`251.73 tok/s` (`272.7` cool / `296` peak)** | `239.06 tok/s` | **`4.86–5.55×` faster** |
-| **60K Sustained 220-tok Prose** | `3.56 tok/s` | `12.61 tok/s` | `18.35 tok/s` | **`20.68 tok/s` (`+12.7%` vs `E024`)** | `18.43 tok/s` | **`5.81×` faster** |
-| **GPU Experts: 4K / 60K (Hit Rate)** | — | — | `2,665` / `2,080` (`61.2%`) | **`2,974` / `2,296` (`65.4%` hit rate)** | `~1,100` (`45%`) | **`+109%` GPU residency** |
-| **60K Warm Prefix TTFT (Speedup)** | `6,154 ms` | `3,458 ms` | `2,297 ms` (`96.3×`) | **`2,163 ms` (`110.9×`; `1,965 ms` in `E028`)** | `2,433 ms` | **`2.85×` @ 4.5× ctx** |
-| **Peak VRAM (6,003 MiB usable)** | `5,105 MiB` | `5,126 MiB` | `5,728 MiB` (`275` free) | **`5,760 MiB` (`243` free, 0 WDDM spill)** | `5,126 MiB` | **Full GDDR6, 0 spill** |
-| **Host RAM Citizenship** | `3,926 MB` RSS | `6,656 MB` cap | `6,656 MB` (`817` avail) | **`6,656 MB` cap (`883 MB` `sys_avail`)** | `6,656 MB` cap | **Bounded on 16 GB OS** |
+E001 provides historical context with different workloads and prompt lengths. On the 60K prose task, E030 measured **12.7% higher decode throughput** than E024. E030's **110.9×** is its own cold-to-warm TTFT ratio (239.71 s for the cold turn and 2.16 s for the cached follow-up). The two turns use different prompts.
+
+### Audit and reproduction status
+
+The case study reports three audit rounds and a concluding `HIT_CEILING` verdict. E030 carries that verdict as a ledger annotation. Running `python scripts/record_experiment.py --check-ceiling benchmarks/qwen4-35b-laptop/experiments.jsonl` from the repository root fails because the published ledger contains no formal audit record.
+
+The ledger includes runtime revision labels and launch commands, and the results directory contains milestone telemetry. Reproducing the benchmark requires the matching runtime source and patches, weights, eval harness and inputs, and target access. Formal verification of the reported audit requires the original audit artifacts and supporting evidence.
 
 ---
 
@@ -46,10 +45,10 @@ Across **31 logged experiments (`E001`–`E031`)**, **5 deep optimization rounds
 2. **Asymmetric Layer-7 Model Co-Design (`Laptop-v3-q2k`, `11.36 GiB`, ALL 256 Experts Intact):** Preserved `801/912` tensors verbatim (boundary layers `L00–01`, `L38–39`, all DeltaNet/QSA/shared/embeddings/PLE), quantized interior `gate/up` to `IQ2_XXS` (maximizing GPU expert cache capacity) and `down` to LUT-free `Q2_K` (`1.84×` faster CPU miss decode). Beat unpruned all-`Q2_K` (`12.62 GiB`) by `+20%` decode and `+34%` prefill.
 3. **Alder Lake `AVX-VNNI` + Gracemont E-Core `load4_u64` + `4P+3E` Pinning + `dot2`/`dot3` Verify:** Eliminated 80 redundant thread-pool barriers/step, batched Windows `PrefetchVirtualMemory` into 1 syscall/layer on E-core 11, and eliminated Gracemont `vpinsrq`/`vpgatherqq` stalls (`2.95×` faster E-cores, `2.15×` faster than 11T SMT in live MoE decode).
 4. **NVML Physical VRAM Reclamation + Zero-Loss Static Buffer Pruning + Two-Tier Dynamic Prefill:** Bypassed WDDM's `~850 MiB` `cuMemGetInfo()` shadow deduction via `nvml.dll` (`608 MiB` calibrated cushion), made `Qsa::pool` dynamic (`-155 MiB`), moved single-slot DeltaNet backups to device-mapped pinned host RAM (`-62.8 MiB`), gated unused `QsaBufs::sel` (`-16.7 MiB`), and paired `kv0=4096` + `base_chunk=1024` / `burst=2048` prefill scratch (`3.7×` faster 20-tool TTFT, **`2,974` GPU experts at 4K / `2,296` at 60K = `65.4%` hit rate**, zero WDDM spill).
-5. **3-Round Independent Roofline Auditor Loop (`R1 → R2 → R3 VERDICT: HIT_CEILING`):**
+5. **Reported Three-Round Audit (`R1 → R2 → R3 VERDICT: HIT_CEILING`):**
    - **Audit R1 (`CONTINUE_LOOP`):** Identified `953 MiB` unused physical GDDR6 under WDDM, `28.9s` short-prompt TTFT from `kv0=512` cache teardowns, slow single-E-core ring `memcpy`, `--kv turbo3` parity bug, and regex C oracle shortcut → drove Round 4 (`+3.7×` tool TTFT, `+582` GPU experts, real MSVC-compiled 12-test C oracle).
    - **Audit R2 (`CONTINUE_LOOP`):** Identified `~235 MiB` static VRAM waste, E-core `vpinsrq`/`vpgatherqq` stall, `E025` `5,888 MiB` WDDM spill, and eval gate precedence bug → drove Round 5 (`+12.7%` 60K sustained prose, `2,974` / `2,296` GPU experts, `65.4%` hit rate, zero spill).
-   - **Audit R3 (`VERDICT: HIT_CEILING`):** Confirmed `E030` hits practical physical hardware limits across DDR5 bandwidth, 6 GB GDDR6 capacity, and 16 GB host RAM with zero remaining `>= 10%` lossless within-stack gains and zero bugs.
+   - **Audit R3 (`VERDICT: HIT_CEILING`):** The reported verdict found no further lossless within-stack gain of at least 10% under the tested budgets.
 
 ---
 
@@ -68,11 +67,11 @@ Across **31 logged experiments (`E001`–`E031`)**, **5 deep optimization rounds
 
 ---
 
-## 5. Verified Pareto Presets
+## 5. Presets and Measured Workloads
 
-| Preset | Model Weights | VRAM / RAM Cap | 20-Tool Avg (Peak) | 60K Prose | 60K Prefill | Best Use Case |
+| Preset | Model Weights | VRAM / RAM Cap | 20-Tool Avg (Peak) | 60K Prose | 60K Prefill | Intended Use |
 |---|---|---|---:|---:|---:|---|
-| **`fast` (Default, `E030`)** | `Laptop-v3-q2k` (`11.36 GiB`, ALL 256 experts) | `5,760 MiB` / `6,656 MB` | **`29.53` (`33.83`)** | **`20.68 tok/s`** | **`251.7–272.7`** | Daily coding + 20-tool assistant alongside IDE/MCP/vector DB |
+| **`fast` (Default, `E030`)** | `Laptop-v3-q2k` (`11.36 GiB`, ALL 256 experts) | `5,760 MiB` / `6,656 MB` | **`29.53` (`33.83`)** | **`20.68 tok/s`** | **`251.73`** | Daily coding + 20-tool assistant alongside IDE/MCP/vector DB |
 | **`quality` (`E012`)** | Unmodified `UD-Q2_K_XL` (`15.05 GiB`, 3–4 bit) | `5,126 MiB` / `6,656 MB` | `16.04` (`18.53`) | `12.61 tok/s` | `135.8` | Maximum unmodified coding fidelity |
 | **`turbo` (`E010`)** | `Laptop-v3-q2k` + `--tail-skip 6` | `5,126 MiB` / `6,656 MB` | `28.18` (`38.1`, `53.2` bench) | `18.43 tok/s` | `239.1` | Fast exploratory drafts / boilerplate generation |
 | **`dedicated` (`E020`/`E028`)** | `Laptop-v3-q2k` (`7.5–10 GB` WS cap) | `5,050–5,652 MiB` / `7,680 MB` | **`30.9–32.6` (`35.1`)** | `19.2–20.7 tok/s` | **`265–287.6`** | Overnight / closed-apps dedicated agent runs |
